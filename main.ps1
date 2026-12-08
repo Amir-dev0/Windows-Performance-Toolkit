@@ -15,6 +15,7 @@ $Root = $PSScriptRoot
 . "$Root\Modules\Browser\Get-ChromeUsage.ps1"
 . "$Root\Modules\Assessment\Get-StartupApps.ps1"
 . "$Root\Modules\Assessment\Invoke-StartupAnalysis.ps1"
+. "$Root\Modules\Assessment\Get-StartupAppDetails.ps1"
 
 Write-Host ""
 Write-Host "Windows Performance Toolkit" -ForegroundColor Cyan
@@ -41,6 +42,10 @@ $Chrome = Get-ChromeUsage
 
 # Collect Startup Applications
 $StartupApps = @(Get-StartupApps)
+
+$StartupDetails = @(
+    Get-StartupAppDetails -StartupApps $StartupApps
+)
 
 # Analyze Startup Applications
 $StartupFindings = @(
@@ -69,6 +74,7 @@ $Report = [PSCustomObject]@{
     StartupApps = $StartupApps
     Findings = $Findings
     StartupFindings = $StartupFindings
+    StartupDetails  = $StartupDetails
 }
 
 # Create Reports directory
