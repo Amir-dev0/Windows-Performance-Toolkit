@@ -1,4 +1,3 @@
-
 function Invoke-PerformanceAnalysis {
 
     param(
@@ -71,6 +70,39 @@ function Invoke-PerformanceAnalysis {
             Title = "Top Memory Consumer"
             CurrentValue = "$($TopProcess.ProcessName) - $($TopProcess.Memory_MB) MB"
             Recommendation = "Review this process if memory usage is unexpected."
+        }
+    }
+
+    # 5. Per-Process Memory Analysis
+    foreach ($Process in $Processes) {
+
+        if ($Process.Memory_MB -ge $Thresholds.ProcessMemoryMB) {
+
+            $Findings += [PSCustomObject]@{
+                Category = "Process"
+                Severity = "Warning"
+                Title = "High Process Memory Usage"
+                CurrentValue = "$($Process.ProcessName) (PID: $($Process.Id)) - $($Process.Memory_MB) MB"
+                Recommendation = "Review this process and verify whether its memory usage is expected."
+            }
+        }
+    }
+
+    # 6. Per-Process CPU Analysis
+    foreach ($Process in $Processes) {
+
+        if (
+            $null -ne $Process.CPU_Percent -and
+            $Process.CPU_Percent -ge $Thresholds.ProcessCPUPercent
+        ) {
+
+            $Findings += [PSCustomObject]@{
+                Category = "Process"
+                Severity = "Warning"
+                Title = "High Process CPU Usage"
+                CurrentValue = "$($Process.ProcessName) (PID: $($Process.Id)) - $($Process.CPU_Percent)%"
+                Recommendation = "Review this process and verify whether its CPU usage is expected."
+            }
         }
     }
 
