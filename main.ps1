@@ -16,6 +16,7 @@ $Root = $PSScriptRoot
 . "$Root\Modules\Assessment\Get-StartupApps.ps1"
 . "$Root\Modules\Assessment\Invoke-StartupAnalysis.ps1"
 . "$Root\Modules\Assessment\Get-StartupAppDetails.ps1"
+. "$Root\Modules\Assessment\Invoke-StartupDetailsAnalysis.ps1"
 
 Write-Host ""
 Write-Host "Windows Performance Toolkit" -ForegroundColor Cyan
@@ -47,6 +48,10 @@ $StartupDetails = @(
     Get-StartupAppDetails -StartupApps $StartupApps
 )
 
+$StartupSecurityFindings = @(
+    Invoke-StartupDetailsAnalysis -StartupDetails $StartupDetails
+)
+
 # Analyze Startup Applications
 $StartupFindings = @(
     Invoke-StartupAnalysis -StartupApps $StartupApps
@@ -75,6 +80,7 @@ $Report = [PSCustomObject]@{
     Findings = $Findings
     StartupFindings = $StartupFindings
     StartupDetails  = $StartupDetails
+    StartupSecurityFindings = $StartupSecurityFindings
 }
 
 # Create Reports directory
