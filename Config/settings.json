@@ -1,0 +1,8 @@
+
+{
+    "Thresholds": {
+        "RAMUsagePercent": 85,
+        "DiskFreePercent": 15,
+        "ChromeMemoryMB": 2048
+    }
+}
