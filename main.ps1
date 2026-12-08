@@ -1,7 +1,7 @@
 
 # ==========================================
 # Windows Performance Toolkit
-# Phase 1 - System Assessment
+# Phase 2 - Performance Analysis
 # ==========================================
 
 $ErrorActionPreference = "Stop"
@@ -11,11 +11,23 @@ $Root = $PSScriptRoot
 # Load modules
 . "$Root\Modules\System\Get-SystemInfo.ps1"
 . "$Root\Modules\Assessment\Get-TopProcesses.ps1"
+. "$Root\Modules\Assessment\Invoke-PerformanceAnalysis.ps1"
 . "$Root\Modules\Browser\Get-ChromeUsage.ps1"
+. "$Root\Modules\Assessment\Get-StartupApps.ps1"
 
 Write-Host ""
 Write-Host "Windows Performance Toolkit" -ForegroundColor Cyan
-Write-Host "Starting System Assessment..." -ForegroundColor Yellow
+Write-Host "Starting Performance Assessment..." -ForegroundColor Yellow
+
+# Load configuration
+$SettingsPath = Join-Path $Root "Config\settings.json"
+
+if (-not (Test-Path $SettingsPath)) {
+    throw "Settings file not found: $SettingsPath"
+}
+
+$Settings = Get-Content $SettingsPath -Raw |
+    ConvertFrom-Json
 
 # Collect system information
 $System = Get-SystemInfo
@@ -26,12 +38,28 @@ $Processes = @(Get-TopProcesses)
 # Collect Chrome information
 $Chrome = Get-ChromeUsage
 
+# Collect Startup Applications
+$StartupApps = @(Get-StartupApps)
+
+Write-Host "Startup Applications Found: $($StartupApps.Count)" -ForegroundColor Cyan
+
+# Run Performance Analysis
+$Findings = @(
+    Invoke-PerformanceAnalysis `
+        -System $System `
+        -Processes $Processes `
+        -Chrome $Chrome `
+        -Settings $Settings
+)
+
 # Build report
 $Report = [PSCustomObject]@{
     ScanDate = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     System = $System
     TopProcesses = $Processes
     Chrome = $Chrome
+    StartupApps = $StartupApps
+    Findings = $Findings
 }
 
 # Create Reports directory
@@ -39,22 +67,42 @@ $ReportPath = Join-Path $Root "Reports"
 
 if (-not (Test-Path $ReportPath)) {
     New-Item -ItemType Directory `
-        -Path $ReportPath | Out-Null
+        -Path $ReportPath -Force | Out-Null
 }
 
 # Export JSON
 $FileName = "Assessment_$(Get-Date -Format 'yyyyMMdd_HHmmss').json"
 
-$Report | ConvertTo-Json -Depth 5 |
-    Set-Content -Path (
-        Join-Path $ReportPath $FileName
-    ) -Encoding UTF8
+$FullPath = Join-Path $ReportPath $FileName
+
+$Report | ConvertTo-Json -Depth 6 |
+    Set-Content -Path $FullPath -Encoding UTF8
+
+# Display findings
+Write-Host ""
+Write-Host "========== ANALYSIS RESULTS ==========" -ForegroundColor Cyan
+
+if ($Findings.Count -eq 0) {
+
+    Write-Host "No findings detected." -ForegroundColor Green
+
+} else {
+
+    foreach ($Finding in $Findings) {
+
+        $Color = switch ($Finding.Severity) {
+            "Warning" { "Yellow" }
+            "Info"    { "Cyan" }
+            default   { "White" }
+        }
+
+        Write-Host ""
+        Write-Host "[$($Finding.Severity)] $($Finding.Title)" -ForegroundColor $Color
+        Write-Host "Current Value: $($Finding.CurrentValue)"
+        Write-Host "Recommendation: $($Finding.Recommendation)"
+    }
+}
 
 Write-Host ""
 Write-Host "Assessment Completed!" -ForegroundColor Green
-
-Write-Host "RAM Usage: $($System.RAM_Usage_Percent)%"
-Write-Host "Chrome Running: $($Chrome.Running)"
-Write-Host "Chrome Memory: $($Chrome.TotalMemory_MB) MB"
-Write-Host ""
-Write-Host "Report saved: Reports\$FileName" -ForegroundColor Cyan
+Write-Host "Report saved: $FullPath" -ForegroundColor Cyan
